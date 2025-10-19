@@ -2,7 +2,7 @@ version: '3.8'
 
 services:
   postgres:
-    image: pgvector/pgvector:pg15
+    image: postgres:15-alpine
     container_name: fund-postgres
     environment:
       POSTGRES_USER: funduser
@@ -12,25 +12,37 @@ services:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./backend/init_pgvector.sql:/docker-entrypoint-initdb.d/init_pgvector.sql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U funduser"]
       interval: 10s
       timeout: 5s
       retries: 5
 
-  redis:
-    image: redis:7-alpine
-    container_name: fund-redis
+  lightrag:
+    image: ghcr.io/hkuds/lightrag:v1.4.9.3
+    container_name: fund-lightrag
     ports:
-      - "6379:6379"
+      - "9622:9621"
+    env_file:
+      - ./backend/.env
+    environment:
+      LLM_BINDING: openai
+      LLM_MODEL: gpt-4o-mini
+      LLM_BINDING_HOST: https://api.openai.com/v1
+      EMBEDDING_BINDING: openai
+      EMBEDDING_MODEL: text-embedding-3-small
+      EMBEDDING_BINDING_HOST: https://api.openai.com/v1
+      EMBEDDING_DIM: 1536
+      OPENAI_LLM_MAX_TOKENS: 8000
     volumes:
-      - redis_data:/data
+      - lightrag_data:/app/rag_storage
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
+      test: ["CMD-SHELL", "curl -f http://localhost:9621/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
 
   backend:
     build:
@@ -39,24 +51,24 @@ services:
     container_name: fund-backend
     ports:
       - "8000:8000"
+    env_file:
+      - ./backend/.env
     environment:
       - DATABASE_URL=postgresql://funduser:fundpass@postgres:5432/funddb
-      - REDIS_URL=redis://redis:6379/0
-      - OPENAI_API_KEY=${OPENAI_API_KEY}
-      - OPENAI_MODEL=${OPENAI_MODEL:-gpt-4-turbo-preview}
-      - OPENAI_EMBEDDING_MODEL=${OPENAI_EMBEDDING_MODEL:-text-embedding-3-small}
-      - UPLOAD_DIR=/app/uploads
+      - AGNO_DB_URL=postgresql://funduser:fundpass@postgres:5432/funddb
+      - LIGHTRAG_API_URL=http://lightrag:9621
     volumes:
       - ./backend:/app
       - backend_uploads:/app/uploads
+      - backend_rag:/app/rag_storage
     depends_on:
       postgres:
         condition: service_healthy
-      redis:
+      lightrag:
         condition: service_healthy
     command: >
       sh -c "
-        python app/db/init_db.py &&
+        python -m app.db.init_db &&
         uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
       "
 
@@ -66,7 +78,7 @@ services:
       dockerfile: Dockerfile
     container_name: fund-frontend
     ports:
-      - "3000:3000"
+      - "3001:3000"
     environment:
       - NEXT_PUBLIC_API_URL=http://localhost:8000
     volumes:
@@ -79,5 +91,6 @@ services:
 
 volumes:
   postgres_data:
-  redis_data:
   backend_uploads:
+  backend_rag:
+  lightrag_data:

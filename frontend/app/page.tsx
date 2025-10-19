@@ -1,10 +1,31 @@
+'use client'
+
+import { useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowRight, Upload, MessageSquare, BarChart3, FileText } from 'lucide-react'
+import { useAuth } from '@/lib/auth'
 
 export default function Home() {
+  const router = useRouter()
+  const { isAuthenticated, isLoading } = useAuth()
+
+  useEffect(() => {
+    if (!isLoading && isAuthenticated) {
+      router.push('/funds')
+    }
+  }, [isAuthenticated, isLoading, router])
+
+  if (isLoading) {
+    return null
+  }
+
+  if (isAuthenticated) {
+    return null
+  }
+
   return (
     <div className="max-w-6xl mx-auto">
-      {/* Hero Section */}
       <div className="text-center mb-16">
         <h1 className="text-5xl font-bold mb-4 bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
           Fund Performance Analysis System
@@ -14,18 +35,16 @@ export default function Home() {
         </p>
         <div className="flex gap-4 justify-center">
           <Link
-            href="/upload"
+            href="/login"
             className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition flex items-center gap-2"
           >
-            <Upload className="w-5 h-5" />
-            Upload Document
+            Sign In
           </Link>
           <Link
-            href="/chat"
+            href="/register"
             className="px-6 py-3 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition flex items-center gap-2"
           >
-            <MessageSquare className="w-5 h-5" />
-            Start Chat
+            Create Account
           </Link>
         </div>
       </div>

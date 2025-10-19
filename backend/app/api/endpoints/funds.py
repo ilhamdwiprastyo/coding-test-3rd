@@ -14,7 +14,8 @@ from app.schemas.transaction import (
     Adjustment as AdjustmentSchema,
     TransactionList
 )
-from app.services.metrics_calculator import MetricsCalculator
+from app.tools.metrics_tool import MetricsTools
+from app.core.auth import get_current_user
 
 router = APIRouter()
 
@@ -23,26 +24,30 @@ router = APIRouter()
 async def list_funds(
     skip: int = 0,
     limit: int = 100,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
 ):
     """List all funds"""
     funds = db.query(Fund).offset(skip).limit(limit).all()
-    
-    # Add metrics to each fund
-    calculator = MetricsCalculator(db)
+
+    calculator = MetricsTools(db)
     result = []
-    
+
     for fund in funds:
         fund_dict = FundSchema.model_validate(fund).model_dump()
-        metrics = calculator.calculate_all_metrics(fund.id)
+        metrics = calculator.calculate_all_metrics(fund.id, as_dict=True)
         fund_dict["metrics"] = FundMetrics(**metrics)
         result.append(FundSchema(**fund_dict))
-    
+
     return result
 
 
 @router.post("/", response_model=FundSchema)
-async def create_fund(fund: FundCreate, db: Session = Depends(get_db)):
+async def create_fund(
+    fund: FundCreate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
     """Create a new fund"""
     db_fund = Fund(**fund.model_dump())
     db.add(db_fund)
@@ -52,20 +57,23 @@ async def create_fund(fund: FundCreate, db: Session = Depends(get_db)):
 
 
 @router.get("/{fund_id}", response_model=FundSchema)
-async def get_fund(fund_id: int, db: Session = Depends(get_db)):
+async def get_fund(
+    fund_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
     """Get fund details"""
     fund = db.query(Fund).filter(Fund.id == fund_id).first()
-    
+
     if not fund:
         raise HTTPException(status_code=404, detail="Fund not found")
-    
-    # Add metrics
-    calculator = MetricsCalculator(db)
-    metrics = calculator.calculate_all_metrics(fund_id)
-    
+
+    calculator = MetricsTools(db)
+    metrics = calculator.calculate_all_metrics(fund_id, as_dict=True)
+
     fund_dict = FundSchema.model_validate(fund).model_dump()
     fund_dict["metrics"] = FundMetrics(**metrics)
-    
+
     return FundSchema(**fund_dict)
 
 
@@ -73,34 +81,39 @@ async def get_fund(fund_id: int, db: Session = Depends(get_db)):
 async def update_fund(
     fund_id: int,
     fund_update: FundUpdate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
 ):
     """Update fund details"""
     fund = db.query(Fund).filter(Fund.id == fund_id).first()
-    
+
     if not fund:
         raise HTTPException(status_code=404, detail="Fund not found")
-    
+
     update_data = fund_update.model_dump(exclude_unset=True)
     for key, value in update_data.items():
         setattr(fund, key, value)
-    
+
     db.commit()
     db.refresh(fund)
     return fund
 
 
 @router.delete("/{fund_id}")
-async def delete_fund(fund_id: int, db: Session = Depends(get_db)):
+async def delete_fund(
+    fund_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
     """Delete a fund"""
     fund = db.query(Fund).filter(Fund.id == fund_id).first()
-    
+
     if not fund:
         raise HTTPException(status_code=404, detail="Fund not found")
-    
+
     db.delete(fund)
     db.commit()
-    
+
     return {"message": "Fund deleted successfully"}
 
 
@@ -110,35 +123,31 @@ async def get_fund_transactions(
     transaction_type: str = Query(..., regex="^(capital_calls|distributions|adjustments)$"),
     page: int = 1,
     limit: int = 50,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
 ):
     """Get fund transactions"""
-    # Verify fund exists
     fund = db.query(Fund).filter(Fund.id == fund_id).first()
     if not fund:
         raise HTTPException(status_code=404, detail="Fund not found")
-    
-    # Query based on transaction type
+
     if transaction_type == "capital_calls":
         query = db.query(CapitalCall).filter(CapitalCall.fund_id == fund_id)
         model = CapitalCallSchema
     elif transaction_type == "distributions":
         query = db.query(Distribution).filter(Distribution.fund_id == fund_id)
         model = DistributionSchema
-    else:  # adjustments
+    else:
         query = db.query(Adjustment).filter(Adjustment.fund_id == fund_id)
         model = AdjustmentSchema
-    
-    # Get total count
+
     total = query.count()
-    
-    # Paginate
+
     skip = (page - 1) * limit
     items = query.offset(skip).limit(limit).all()
-    
-    # Calculate total pages
+
     pages = (total + limit - 1) // limit
-    
+
     return TransactionList(
         items=[model.model_validate(item) for item in items],
         total=total,
@@ -148,14 +157,18 @@ async def get_fund_transactions(
 
 
 @router.get("/{fund_id}/metrics", response_model=FundMetrics)
-async def get_fund_metrics(fund_id: int, db: Session = Depends(get_db)):
+async def get_fund_metrics(
+    fund_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
     """Get fund metrics"""
     fund = db.query(Fund).filter(Fund.id == fund_id).first()
-    
+
     if not fund:
         raise HTTPException(status_code=404, detail="Fund not found")
-    
-    calculator = MetricsCalculator(db)
-    metrics = calculator.calculate_all_metrics(fund_id)
-    
+
+    calculator = MetricsTools(db)
+    metrics = calculator.calculate_all_metrics(fund_id, as_dict=True)
+
     return FundMetrics(**metrics)

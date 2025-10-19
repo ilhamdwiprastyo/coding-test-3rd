@@ -1,6 +1,8 @@
 # Environment variables
 .env
 .env.local
+.env.production
+.env.development
 
 # Python
 __pycache__/
@@ -12,12 +14,18 @@ venv/
 env/
 ENV/
 .venv
+*.egg-info/
+.eggs/
+pip-log.txt
 
 # Node
 node_modules/
 .next/
 out/
 dist/
+build/
+.cache/
+.turbo/
 
 # IDEs
 .vscode/
@@ -25,27 +33,48 @@ dist/
 *.swp
 *.swo
 *~
+.cursor/
 
 # OS
 .DS_Store
 Thumbs.db
+*.tmp
 
 # Uploads and data
 uploads/
 vector_store/
 faiss_index/
+rag_storage/
 *.faiss
 *.pkl
+*.npy
 
 # Logs
 *.log
 logs/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
 
 # Database
 *.db
 *.sqlite
+*.sqlite3
+migrations/__pycache__/
 
 # Testing
 .coverage
 htmlcov/
 .pytest_cache/
+coverage/
+*.cover
+
+# Production
+*.pid
+*.seed
+
+# AI Assistant
+CLAUDE.md
+
+# Playwright MCP
+.playwright-mcp/

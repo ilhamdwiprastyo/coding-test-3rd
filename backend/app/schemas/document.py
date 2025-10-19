@@ -36,11 +36,24 @@ class Document(DocumentBase):
 
 
 class DocumentStatus(BaseModel):
-    """Document parsing status"""
+    """
+    Document parsing status with granular tracking.
+
+    Improvements:
+    - Separate status for table extraction and RAG indexing
+    - Detailed statistics for each pipeline stage
+    """
     document_id: int
     status: str
     progress: Optional[float] = None
     error_message: Optional[str] = None
+
+    # Granular status fields
+    table_extraction_status: Optional[str] = None
+    table_extraction_count: Optional[int] = None
+    rag_indexing_status: Optional[str] = None
+    rag_track_id: Optional[str] = None
+    rag_chunks_count: Optional[int] = None
 
 
 class DocumentUploadResponse(BaseModel):

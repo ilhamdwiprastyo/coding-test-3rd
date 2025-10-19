@@ -3,8 +3,11 @@ FastAPI main application entry point
 """
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
 from app.core.config import settings
-from app.api.endpoints import documents, funds, chat, metrics
+from app.core.rate_limit import limiter
+from app.api.endpoints import documents, funds, chat, metrics, auth
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
@@ -14,7 +17,9 @@ app = FastAPI(
     redoc_url="/redoc",
 )
 
-# CORS middleware
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.ALLOWED_ORIGINS,
@@ -23,7 +28,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Include routers
+app.include_router(auth.router, prefix="/api/auth", tags=["auth"])
 app.include_router(documents.router, prefix="/api/documents", tags=["documents"])
 app.include_router(funds.router, prefix="/api/funds", tags=["funds"])
 app.include_router(chat.router, prefix="/api/chat", tags=["chat"])
