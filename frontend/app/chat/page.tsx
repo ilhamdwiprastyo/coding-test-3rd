@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from 'react'
 import { Send, Loader2, FileText, MessageSquare, Plus, Trash2 } from 'lucide-react'
 import { chatApi } from '@/lib/api'
 import ReactMarkdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
 
 interface Message {
   role: 'user' | 'assistant'
@@ -254,13 +255,35 @@ export default function ChatPage() {
             {streamingMessage && (
               <div className="flex justify-start">
                 <div className="max-w-3xl mr-12">
-                  <div className="rounded-lg p-4 bg-gray-100 text-gray-900">
-                    <div className="prose prose-sm max-w-none">
-                      <ReactMarkdown>
+                  <div className="rounded-lg p-6 bg-white text-gray-900 border border-gray-200 shadow-sm">
+                    <div className="markdown-content">
+                      <ReactMarkdown
+                        remarkPlugins={[remarkGfm]}
+                        components={{
+                          h2: ({node, ...props}) => <h2 className="text-xl font-bold text-gray-900 mt-6 mb-3 first:mt-0" {...props} />,
+                          h3: ({node, ...props}) => <h3 className="text-lg font-semibold text-gray-800 mt-4 mb-2" {...props} />,
+                          p: ({node, ...props}) => <p className="text-gray-700 leading-relaxed mb-4 last:mb-0" {...props} />,
+                          strong: ({node, ...props}) => <strong className="font-semibold text-gray-900" {...props} />,
+                          ul: ({node, ...props}) => <ul className="list-disc list-inside space-y-2 mb-4 text-gray-700" {...props} />,
+                          ol: ({node, ...props}) => <ol className="list-decimal list-inside space-y-2 mb-4 text-gray-700" {...props} />,
+                          li: ({node, ...props}) => <li className="ml-2" {...props} />,
+                          code: ({node, inline, ...props}: any) =>
+                            inline ? (
+                              <code className="bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded text-sm font-mono" {...props} />
+                            ) : (
+                              <code className="block bg-gray-900 text-gray-100 p-4 rounded-lg overflow-x-auto font-mono text-sm my-4" {...props} />
+                            ),
+                          table: ({node, ...props}) => <table className="w-full border-collapse my-4" {...props} />,
+                          thead: ({node, ...props}) => <thead className="bg-gray-50" {...props} />,
+                          th: ({node, ...props}) => <th className="border border-gray-300 px-4 py-2 text-left font-semibold text-gray-900" {...props} />,
+                          td: ({node, ...props}) => <td className="border border-gray-300 px-4 py-2 text-gray-700" {...props} />,
+                          blockquote: ({node, ...props}) => <blockquote className="border-l-4 border-blue-500 pl-4 italic text-gray-600 my-4" {...props} />,
+                        }}
+                      >
                         {streamingMessage}
                       </ReactMarkdown>
                     </div>
-                    <div className="flex items-center space-x-1 mt-2">
+                    <div className="flex items-center space-x-1 mt-4 pt-2 border-t border-gray-100">
                       <div className="w-2 h-2 bg-blue-600 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
                       <div className="w-2 h-2 bg-blue-600 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
                       <div className="w-2 h-2 bg-blue-600 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
@@ -314,17 +337,39 @@ function MessageBubble({ message }: { message: Message }) {
     <div className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
       <div className={`max-w-3xl ${isUser ? 'ml-12' : 'mr-12'}`}>
         <div
-          className={`rounded-lg p-4 ${
+          className={`rounded-lg ${
             isUser
-              ? 'bg-blue-600 text-white'
-              : 'bg-gray-100 text-gray-900'
+              ? 'bg-blue-600 text-white p-4'
+              : 'bg-white text-gray-900 p-6 border border-gray-200 shadow-sm'
           }`}
         >
           {isUser ? (
             <p className="whitespace-pre-wrap">{message.content}</p>
           ) : (
-            <div className="prose prose-sm max-w-none prose-headings:text-gray-900 prose-p:text-gray-800 prose-strong:text-gray-900 prose-code:text-gray-900 prose-pre:bg-gray-800">
-              <ReactMarkdown>
+            <div className="markdown-content">
+              <ReactMarkdown
+                remarkPlugins={[remarkGfm]}
+                components={{
+                  h2: ({node, ...props}) => <h2 className="text-xl font-bold text-gray-900 mt-6 mb-3 first:mt-0" {...props} />,
+                  h3: ({node, ...props}) => <h3 className="text-lg font-semibold text-gray-800 mt-4 mb-2" {...props} />,
+                  p: ({node, ...props}) => <p className="text-gray-700 leading-relaxed mb-4 last:mb-0" {...props} />,
+                  strong: ({node, ...props}) => <strong className="font-semibold text-gray-900" {...props} />,
+                  ul: ({node, ...props}) => <ul className="list-disc list-inside space-y-2 mb-4 text-gray-700" {...props} />,
+                  ol: ({node, ...props}) => <ol className="list-decimal list-inside space-y-2 mb-4 text-gray-700" {...props} />,
+                  li: ({node, ...props}) => <li className="ml-2" {...props} />,
+                  code: ({node, inline, ...props}: any) =>
+                    inline ? (
+                      <code className="bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded text-sm font-mono" {...props} />
+                    ) : (
+                      <code className="block bg-gray-900 text-gray-100 p-4 rounded-lg overflow-x-auto font-mono text-sm my-4" {...props} />
+                    ),
+                  table: ({node, ...props}) => <table className="w-full border-collapse my-4" {...props} />,
+                  thead: ({node, ...props}) => <thead className="bg-gray-50" {...props} />,
+                  th: ({node, ...props}) => <th className="border border-gray-300 px-4 py-2 text-left font-semibold text-gray-900" {...props} />,
+                  td: ({node, ...props}) => <td className="border border-gray-300 px-4 py-2 text-gray-700" {...props} />,
+                  blockquote: ({node, ...props}) => <blockquote className="border-l-4 border-blue-500 pl-4 italic text-gray-600 my-4" {...props} />,
+                }}
+              >
                 {message.content}
               </ReactMarkdown>
             </div>

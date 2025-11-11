@@ -189,7 +189,20 @@ class LightRAGVerifier:
             response.raise_for_status()
             data = response.json()
 
-            if not data.get("documents"):
+            # Handle empty documents array (usually means duplicate or no processing)
+            documents = data.get("documents", [])
+            total_count = data.get("total_count", 0)
+
+            if not documents and total_count == 0:
+                # Empty response means duplicate document or already processed
+                print(f"[LightRAG] No documents found for {track_id}, likely duplicate")
+                return {
+                    "status": "processed",  # Treat as already processed
+                    "chunks_count": 0,
+                    "error_msg": "Document already indexed (duplicate)"
+                }
+
+            if not documents:
                 return {"status": "unknown", "chunks_count": 0, "error_msg": None}
 
             doc = data["documents"][0]

@@ -9,7 +9,7 @@ services:
       POSTGRES_PASSWORD: fundpass
       POSTGRES_DB: funddb
     ports:
-      - "5432:5432"
+      - "5433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -37,7 +37,7 @@ services:
     volumes:
       - lightrag_data:/app/rag_storage
     healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost:9621/health || exit 1"]
+      test: ["CMD-SHELL", "python -c 'import urllib.request; urllib.request.urlopen(\"http://localhost:9621/health\")' || exit 1"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -78,7 +78,7 @@ services:
       dockerfile: Dockerfile
     container_name: fund-frontend
     ports:
-      - "3001:3000"
+      - "3001:3001"
     environment:
       - NEXT_PUBLIC_API_URL=http://localhost:8000
     volumes:
